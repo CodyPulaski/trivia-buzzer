@@ -22,6 +22,10 @@
     const b = new URLSearchParams(location.search).get('broker');
     if (b) BROKERS = [{ url: b }];
   }
+  // The address players should open to join. A page left open from an old address (for example
+  // from before the GitHub username changed) would otherwise put that old, dead address in the QR code.
+  const SITE_URL = 'https://codypulaski.github.io/trivia-buzzer/game/';
+  const joinLink = (code) => (/\.github\.io$/.test(location.hostname) ? SITE_URL : location.origin + location.pathname) + '?code=' + code;
   const NS = 'trivia-night-v1/'; // separate from the plain buzzer so the two never mix
   const topics = (code) => ({
     host: NS + code + '/host', // retained "a game is running" marker
@@ -516,7 +520,7 @@
           H.ready = true;
           $('host-code').textContent = H.code;
           $('host-code-small').textContent = H.code;
-          $('host-status').textContent = 'Players scan the QR code, or open this page, tap Join and enter the code. Keep this screen open during the game.';
+          $('host-status').textContent = 'Players scan the QR code, or go to ' + joinUrl().replace(/^https?:\/\//, '').replace(/\?.*$/, '') + ', tap Join and enter the code. Keep this screen open during the game.';
           $('btn-share').hidden = false;
           renderQr('host-qr');
           $('btn-start').disabled = false;
@@ -550,7 +554,7 @@
       // A pending buzz still gets judged; "Wrong" then locks because time is up.
     }, 200);
 
-    function joinUrl() { return location.origin + location.pathname + '?code=' + H.code; }
+    function joinUrl() { return joinLink(H.code); }
     function renderQr(target) {
       $(target).innerHTML = qrSvg(joinUrl(), H.code) || '';
       $(target).hidden = !$(target).innerHTML;
@@ -1249,7 +1253,7 @@
       $('tv-question').hidden = !q;
       $('tv-final').hidden = !fin;
       if (lobby || s.phase === 'ready') {
-        const url = location.origin + location.pathname + '?code=' + code;
+        const url = joinLink(code);
         if (!$('tv-qr').innerHTML) $('tv-qr').innerHTML = qrSvg(url, code) || '';
         $('tv-code-big').textContent = code;
         $('tv-url').textContent = url.replace(/^https?:\/\//, '');
