@@ -153,7 +153,7 @@
   const HEARTBEAT_MS = 4000, STALE_MS = 15000;
   // Fairness: once a player has been first to buzz this many times in a game,
   // their buzzes wait a moment so others get a chance (teams are not slowed, only that player).
-  const HANDICAP_AFTER = 3, HANDICAP_MS = 500;
+  const HANDICAP_AFTER = 3, HANDICAP_MS = 800;
 
   window.addEventListener('error', (e) => toast('Something went wrong: ' + (e.message || 'script error') + '. Try reloading.'));
 
