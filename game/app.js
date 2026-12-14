@@ -151,6 +151,9 @@
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && Wake.want) Wake.on(); });
 
   const HEARTBEAT_MS = 4000, STALE_MS = 15000;
+  // Fairness: once a player has been first to buzz this many times in a game,
+  // their buzzes wait a moment so others get a chance (teams are not slowed, only that player).
+  const HANDICAP_AFTER = 3, HANDICAP_MS = 500;
 
   window.addEventListener('error', (e) => toast('Something went wrong: ' + (e.message || 'script error') + '. Try reloading.'));
 
@@ -474,6 +477,9 @@
       deadline: 0, // local time the timer runs out (0 = no timer)
       result: saved?.result || null, // { awarded: { team: points } } once revealed
       delta: saved?.delta || {}, // points won or lost by each team on this question
+      firsts: saved?.firsts || {}, // player id -> times they buzzed first this game
+      firstTaken: false, // someone has already buzzed first on this question
+      qtoken: 0, // changes whenever the buzzer resets, so late (delayed) buzzes are dropped
       ready: false,
     };
     function defaultTeams(n) {
@@ -483,7 +489,7 @@
     function save() {
       sessionStorage.setItem('tn-host', JSON.stringify({
         code: H.code, teams: H.teams, questions: H.questions, qi: H.qi, started: H.started,
-        phase: H.phase === 'open' ? 'locked' : H.phase, result: H.result, delta: H.delta,
+        phase: H.phase === 'open' ? 'locked' : H.phase, result: H.result, delta: H.delta, firsts: H.firsts,
       }));
     }
 
@@ -533,7 +539,7 @@
       const now = Date.now();
       let changed = false;
       H.players.forEach((p, id) => { if (now - p.seen > STALE_MS) { H.players.delete(id); changed = true; } });
-      if (changed) { render(); broadcast(); } else relay.pub(T.all, { type: 'ping' });
+      if (changed) { renderSoon(); broadcast(); } else relay.pub(T.all, { type: 'ping' });
     }, HEARTBEAT_MS);
     // Question timer.
     const tick = setInterval(() => {
@@ -573,21 +579,41 @@
       p.seen = Date.now();
       if (msg.type === 'ping') return;
       if (msg.type === 'hello') {
-        p.name = String(msg.name || '').slice(0, 20).trim() || 'Player';
-        p.team = validTeam(msg.team);
-        render(); broadcast();
+        const name = String(msg.name || '').slice(0, 20).trim() || 'Player', team = validTeam(msg.team);
+        const isNew = !p.name;
+        if (!isNew && p.name === name && p.team === team) { broadcast(); return; } // just a reconnect: resend state only
+        p.name = name; p.team = team;
+        renderSoon(); broadcast();
       } else if (msg.type === 'team') {
         p.team = validTeam(msg.team);
-        render(); broadcast();
+        renderSoon(); broadcast();
       } else if (msg.type === 'buzz') {
-        const q = Q();
-        if (H.phase !== 'open' || !q || p.team === null) return;
-        if (H.buzzes.some((b) => b.team === p.team)) return; // one buzz per team
-        if (H.out.includes(p.team)) return; // already answered wrong this question
-        H.buzzes.push({ id, name: p.name, team: p.team });
-        if (H.buzzes.length === 1) { beep(660, 120); setTimeout(() => beep(990, 260), 120); vibrate(200); }
-        render(); broadcast();
+        if ((H.firsts[id] || 0) >= HANDICAP_AFTER) {
+          const token = H.qtoken;
+          setTimeout(() => { if (!H.closed && H.qtoken === token) acceptBuzz(id); }, HANDICAP_MS);
+        } else acceptBuzz(id);
       }
+    }
+    function acceptBuzz(id) {
+      const p = H.players.get(id), q = Q();
+      if (!p || H.phase !== 'open' || !q || p.team === null) return;
+      if (H.buzzes.some((b) => b.team === p.team)) return; // one buzz per team
+      if (H.out.includes(p.team)) return; // already answered wrong this question
+      H.buzzes.push({ id, name: p.name, team: p.team });
+      if (H.buzzes.length === 1) { beep(660, 120); setTimeout(() => beep(990, 260), 120); vibrate(200); }
+      if (!H.firstTaken) {
+        H.firstTaken = true;
+        H.firsts[id] = (H.firsts[id] || 0) + 1;
+        if (H.firsts[id] === HANDICAP_AFTER) toast(p.name + ' has buzzed first ' + HANDICAP_AFTER + ' times. Their buzzes now wait ' + HANDICAP_MS / 1000 + 's.');
+        save();
+      }
+      render(); broadcast();
+    }
+    // Many players joining at once: redraw the host screen at most every 150 ms.
+    let renderTimer = null;
+    function renderSoon() {
+      if (renderTimer) return;
+      renderTimer = setTimeout(() => { renderTimer = null; if (!H.closed) render(false); }, 150);
     }
 
     // One state message for everyone; each player finds itself in the roster.
@@ -618,7 +644,7 @@
           reveal: H.phase === 'reveal' && q ? { answer: q.answer, awarded: H.result?.awarded || {} } : null,
           roster,
         });
-      }, 0);
+      }, 40); // gathers changes that arrive together into one message
     }
 
     function teamBoxes(container) {
@@ -777,7 +803,8 @@
       const wrap = $('scoreboard');
       wrap.replaceChildren();
       H.teams.forEach((t, i) => {
-        const members = [...H.players.values()].filter((p) => p.team === i && p.name).map((p) => p.name);
+        const members = [...H.players.entries()].filter(([, p]) => p.team === i && p.name)
+          .map(([id, p]) => p.name + ((H.firsts[id] || 0) >= HANDICAP_AFTER ? ' ⏱' : ''));
         const btns = el('div', { className: 'score-btns' });
         POINTS_ROW.forEach((n) => {
           const b = el('button', { className: 'btn' + (n < 0 ? ' minus' : ''), textContent: (n > 0 ? '+' : '−') + Math.abs(n),
@@ -807,7 +834,7 @@
     }
 
     /* ---- game flow ---- */
-    function clearQuestion() { H.buzzes = []; H.out = []; H.deadline = 0; H.result = null; H.delta = {}; }
+    function clearQuestion() { H.buzzes = []; H.out = []; H.deadline = 0; H.result = null; H.delta = {}; H.firstTaken = false; H.qtoken++; }
     // Points won or lost by each team on the current question.
     function score(team, pts) {
       H.teams[team].score = (H.teams[team].score || 0) + pts;
@@ -838,6 +865,7 @@
       const r = crypto.getRandomValues(new Uint32Array(H.questions.length));
       for (let i = H.questions.length - 1; i > 0; i--) { const j = r[i] % (i + 1); [H.questions[i], H.questions[j]] = [H.questions[j], H.questions[i]]; }
       H.teams.forEach((t) => { t.score = 0; });
+      H.firsts = {};
       H.started = true;
       show('host-game');
       Music.play();
@@ -868,7 +896,7 @@
     });
     on('hg-second', () => {
       if (H.phase === 'open') H.phase = 'locked';
-      else if (H.phase === 'locked') { H.phase = 'open'; H.buzzes = []; H.deadline = 0; }
+      else if (H.phase === 'locked') { H.phase = 'open'; H.buzzes = []; H.deadline = 0; H.qtoken++; }
       save(); render(); broadcast();
     });
     on('hg-skip', () => goTo(H.qi + 1));

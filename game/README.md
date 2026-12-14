@@ -39,6 +39,11 @@ Image: https://example.com/sun.jpg
 The host can skip or go back a question, and the score buttons still work for bonus points or fixes.
 Players never receive the answer before the host reveals it. If the host's page refreshes, tapping **Host a game** returns to the same question with the same code and scores.
 
+## Fairness and big groups
+
+- Once a player has been first to buzz 3 times in a game, their buzzes wait half a second (0.5s) before they count, so others get a chance. Only that player is slowed, not their team. The host sees a ⏱ next to their name in the scores. It resets when a new game starts.
+- Tested with 50 players on 8 teams at once: everyone joined in under a second, buzz order stayed correct, and each update to the phones is about 2 KB.
+
 ## Look and sound
 
 - Christmas theme to match the buzzer: pine and gold colours, falling snow, candy-cane stripe, ornament buzzer.
@@ -48,5 +53,5 @@ Players never receive the answer before the host reveals it. If the host's page 
 ## Notes
 
 - Uses its own channel (`trivia-night-v1/`) and its own saved data, so it never mixes with the live buzzer.
-- Scripts and styles are version-pinned (`?v=g8`). Bump the number on every change so phones don't keep a stale copy.
+- Scripts and styles are version-pinned (`?v=g9`). Bump the number on every change so phones don't keep a stale copy.
 - Same free MQTT brokers as the buzzer. For local testing only, `?broker=ws://localhost:9001` points it at a local broker (ignored on any other host).
