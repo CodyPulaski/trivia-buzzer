@@ -10,11 +10,28 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Trivia">
 <meta name="format-detection" content="telephone=no">
-<link rel="manifest" href="manifest.webmanifest?v=g13">
+<link rel="manifest" href="manifest.webmanifest?v=g14">
 <link rel="icon" href="icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
+<script>
+/* GitHub Pages lets phones reuse this page for up to 10 minutes. If a newer version is out, load it now. */
+(function () {
+  var BUILD = 'g14';
+  try {
+    fetch('version.txt?t=' + Date.now(), { cache: 'no-store' })
+      .then(function (r) { return r.ok ? r.text() : ''; })
+      .then(function (v) {
+        v = v.trim();
+        if (v && v !== BUILD && sessionStorage.getItem('tn-upd') !== v) {
+          sessionStorage.setItem('tn-upd', v);
+          var u = new URL(location.href); u.searchParams.set('v', v); location.replace(u.href);
+        }
+      }).catch(function () {});
+  } catch (e) {}
+})();
+</script>
 <title>Trivia Night</title>
-<link rel="stylesheet" href="style.css?v=g13">
+<link rel="stylesheet" href="style.css?v=g14">
 </head>
 <body>
 <div class="snow" aria-hidden="true"></div>
@@ -304,6 +321,6 @@ Time: 20</pre>
 
 <script src="vendor/mqtt.min.js?v=5.17.0"></script>
 <script src="vendor/qrcode.js?v=2.0.4"></script>
-<script src="app.js?v=g13"></script>
+<script src="app.js?v=g14"></script>
 </body>
 </html>

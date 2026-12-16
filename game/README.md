@@ -53,5 +53,5 @@ Players never receive the answer before the host reveals it. If the host's page 
 ## Notes
 
 - Uses its own channel (`trivia-night-v1/`) and its own saved data, so it never mixes with the live buzzer.
-- Scripts and styles are version-pinned (`?v=g13`). Bump the number on every change so phones don't keep a stale copy.
+- Scripts and styles are version-pinned (`?v=g14`). Bump the number on every change so phones don't keep a stale copy, and put the same number in `version.txt` and in `BUILD` at the top of `index.html`: a page that's out of date then reloads itself.
 - Same free MQTT brokers as the buzzer. For local testing only, `?broker=ws://localhost:9001` points it at a local broker (ignored on any other host).
