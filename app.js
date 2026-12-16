@@ -78,8 +78,9 @@
   }
 
   const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ'; // no I/O to avoid confusion
-  const COLORS = ['#e63946', '#4dabf7', '#52c97a', '#f2c14e', '#c77dff', '#ff8c42', '#7fdbda', '#ff7aa2', '#b5e48c', '#e0e0e0'];
-  const MIN_TEAMS = 2, MAX_TEAMS = 10;
+  const COLORS = ['#e63946', '#4dabf7', '#52c97a', '#f2c14e', '#c77dff', '#ff8c42', '#7fdbda', '#ff7aa2', '#b5e48c', '#e0e0e0',
+    '#9b5de5', '#00bbf9', '#f15bb5', '#fee440', '#00f5d4', '#ff6f59', '#43aa8b', '#b8c0ff', '#ffafcc', '#d4a373'];
+  const MIN_TEAMS = 2, MAX_TEAMS = 20;
   const POINTS_ROW = [-50, 50, 100, 200]; // scoreboard buttons; −50 is for fixing mistakes
 
   // Missing elements (e.g. a stale cached page) get a throwaway stand-in instead of crashing the app.

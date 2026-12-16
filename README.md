@@ -5,7 +5,7 @@ A phone-friendly buzzer for trivia night. No server, no accounts: it runs on Git
 ## How to play
 
 1. The host opens the site and taps **Host a game**. A 4-letter code and a QR code appear. In a game, tap **Code · Show QR** at the top to show it again for late arrivals.
-2. The host picks how many teams (2 to 10) and can rename them.
+2. The host picks how many teams (2 to 20) and can rename them.
 3. Players scan the QR code (or open the site, tap **Join a game** and enter the code), type their name, then pick a team.
 4. The host taps **Start game**, then **Unlock buzzer** for each question.
 5. The first team to buzz shows up big on the host's screen, with the order of any later buzzes below it.

@@ -92,8 +92,9 @@
   }
 
   const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ'; // no I/O to avoid confusion
-  const COLORS = ['#e63946', '#4dabf7', '#52c97a', '#f2c14e', '#c77dff', '#ff8c42', '#7fdbda', '#ff7aa2', '#b5e48c', '#e0e0e0'];
-  const MIN_TEAMS = 2, MAX_TEAMS = 10;
+  const COLORS = ['#e63946', '#4dabf7', '#52c97a', '#f2c14e', '#c77dff', '#ff8c42', '#7fdbda', '#ff7aa2', '#b5e48c', '#e0e0e0',
+    '#9b5de5', '#00bbf9', '#f15bb5', '#fee440', '#00f5d4', '#ff6f59', '#43aa8b', '#b8c0ff', '#ffafcc', '#d4a373'];
+  const MIN_TEAMS = 2, MAX_TEAMS = 20;
   const POINTS_ROW = [-50, 50, 100, 200]; // scoreboard buttons; −50 is for fixing mistakes
 
   // Missing elements (e.g. a stale cached page) get a throwaway stand-in instead of crashing the app.
@@ -1247,6 +1248,8 @@
     function render(prev) {
       const s = D.state, q = s.q;
       renderRanked($('tv-scores'), s.teams, -1);
+      $('tv-scores').classList.toggle('many', s.teams.length > 10);
+      $('tv-podium').classList.toggle('many', s.teams.length > 10);
       $('tv-codetag').textContent = '· code ' + code;
       const lobby = s.phase === 'lobby', fin = s.phase === 'final';
       $('tv-lobby').hidden = !(lobby || (s.phase === 'ready'));
@@ -1266,7 +1269,7 @@
         $('tv-winner').textContent = '🏆 ' + r.filter((t) => t.rank === 1).map((t) => t.name).join(' & ');
         const pod = $('tv-podium');
         pod.replaceChildren();
-        r.forEach((t) => {
+        r.slice(0, s.teams.length > 10 ? 8 : r.length).forEach((t) => { // with lots of teams, the top 8 (the side list has everyone)
           const li = el('li', {}, el('span', { className: 'rank', textContent: '#' + t.rank }), el('span', { className: 'name', textContent: t.name }),
             el('small', { textContent: (t.players || []).join(', ') }), el('span', { className: 'pts', textContent: t.score || 0 }));
           li.style.setProperty('--c', t.color);

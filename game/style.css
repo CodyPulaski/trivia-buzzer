@@ -351,3 +351,10 @@ body.tv-mode #app { max-width: none; padding: 3vh 3vw; }
 .yt { width: 100%; height: 200px; border-radius: 10px; overflow: hidden; background: #000; margin-top: 8px; } /* YouTube needs at least 200px */
 .yt iframe { width: 100%; height: 100%; border: 0; display: block; }
 #music-status:empty { display: none; }
+
+/* 11 to 20 teams: tighter lists on the TV so they all fit */
+.tv-side .leaderboard-list { overflow-y: auto; }
+.tv-side .leaderboard-list.many { font-size: clamp(.85rem, 1.3vw, 1.2rem); gap: 0; }
+.tv-side .leaderboard-list.many li { padding: 3px 8px; }
+.podium.many { font-size: clamp(.9rem, 1.6vw, 1.4rem); gap: .5vh; }
+.podium.many li { padding: .6vh 1.4vw; }
